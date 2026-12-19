@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="616" viewBox="0 0 1080 616" role="img" aria-labelledby="title description">
+  <title id="title">SisyaTools · Новая локальная учётка</title>
+  <desc id="description">Карточка создания пользователя. Выбрано поле логина. В списке видны группы, параметры пароля и состояние учётной записи.</desc>
+  <defs>
+    <linearGradient id="frame" x2="1" y2="1">
+      <stop stop-color="#293440"/><stop offset="1" stop-color="#151e29"/>
+    </linearGradient>
+  </defs>
+  <rect width="1080" height="616" rx="22" fill="url(#frame)"/>
+  <rect x="14" y="14" width="1052" height="588" rx="13" fill="#0c121a" stroke="#3a4855"/>
+  <g font-family="Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="24" fill="#edf3fb" xml:space="preserve">
+    <text x="50" y="61" fill="#65e4d7" font-weight="bold">SisyaTools  /  Пользователи  /  Новая локальная учётка</text>
+    <text x="1030" y="61" text-anchor="end" fill="#abbccd">1/11</text>
+    <path d="M50 83H1030M50 524H1030" stroke="#607181" stroke-width="1.5" stroke-dasharray="8 7"/>
+    <rect x="50" y="116" width="980" height="34" fill="#65e4d7"/>
+    <text x="50" y="141" fill="#0c121a">&gt; Логин<tspan x="352">нужно указать</tspan></text>
+    <text x="79" y="175">Полное имя<tspan x="352">Нет</tspan></text>
+    <text x="79" y="209">[ ] Администраторы</text>
+    <text x="79" y="243">[X] Пользователи</text>
+    <text x="79" y="277">Все группы (1) / по имени</text>
+    <text x="79" y="311">Новый пароль<tspan x="352">нужно выбрать</tspan></text>
+    <text x="79" y="345">[ ] Создать с пустым паролем</text>
+    <text x="79" y="379">[X] Запретить смену пароля</text>
+    <text x="79" y="413">[X] Бессрочный пароль</text>
+    <text x="79" y="447">[ ] Сменить при следующем входе</text>
+    <text x="79" y="481">[ ] Отключить учётную запись</text>
+    <text x="50" y="571"><tspan fill="#65e4d7">[Enter/Пробел]</tspan> Изменить</text>
+    <text x="426" y="571"><tspan fill="#65e4d7">[F10]</tspan> Проверить изменения</text>
+    <text x="1030" y="571" text-anchor="end"><tspan fill="#65e4d7">[Esc]</tspan> Назад</text>
+  </g>
+</svg>

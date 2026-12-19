@@ -1,0 +1,37 @@
+name: Windows build and tests
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Sis_A_Tools/**'
+      - 'tests/**'
+      - 'build.cmd'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compile and run tests
+        shell: cmd
+        run: build.cmd
+      - name: Check disposable local profile recreation
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[profile-check]')
+        shell: cmd
+        run: |
+          "%SystemRoot%\Microsoft.NET\Framework\v4.0.30319\csc.exe" /nologo /noconfig /langversion:5 /codepage:65001 /warnaserror+ /r:System.dll /r:System.Core.dll /r:System.Management.dll /r:System.DirectoryServices.dll /r:System.Runtime.Serialization.dll /r:System.Xml.dll /lib:"%SystemRoot%\Microsoft.NET\Framework\v4.0.30319\WPF" /r:WindowsBase.dll /r:UIAutomationTypes.dll /r:UIAutomationClient.dll /main:SisyaTools.ProfileCycle /out:out\ProfileCycle.exe Sis_A_Tools\*.cs tests\isolated\ProfileCycle.cs || exit /b 1
+          out\ProfileCycle.exe || exit /b 1
+      - name: Package console executable
+        uses: actions/upload-artifact@v7
+        with:
+          name: SisyaTools-Windows
+          path: |
+            out/SisyaTools.exe
+            out/SisyaTools.exe.sha256
+          if-no-files-found: error
+          retention-days: 14

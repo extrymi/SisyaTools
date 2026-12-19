@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="616" viewBox="0 0 1080 616" role="img" aria-labelledby="title description">
+  <title id="title">SisyaTools · Сеть</title>
+  <desc id="description">Пример экрана с условными данными. Выбран Ethernet. Слева настройки IP и DNS, справа инструменты. Выделена настройка DNS. Подсказки по клавишам находятся внизу.</desc>
+  <defs>
+    <linearGradient id="frame" x2="1" y2="1">
+      <stop stop-color="#293440"/><stop offset="1" stop-color="#151e29"/>
+    </linearGradient>
+  </defs>
+  <rect width="1080" height="616" rx="22" fill="url(#frame)"/>
+  <rect x="14" y="14" width="1052" height="588" rx="13" fill="#0c121a" stroke="#3a4855"/>
+  <g font-family="Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="20" fill="#edf3fb">
+    <g fill="#65e4d7" font-weight="bold">
+      <text x="50" y="59" xml:space="preserve">SisyaTools  /  Сеть</text>
+      <text x="50" y="115">Ethernet</text>
+      <text x="50" y="352">Настройки</text>
+      <text x="552" y="352">Инструменты</text>
+    </g>
+    <path d="M50 79H1030M50 522H1030" stroke="#607181" stroke-width="1.5" stroke-dasharray="7 6"/>
+    <text x="1030" y="115" text-anchor="end" fill="#72e5a5">Кабель / подключён</text>
+    <g fill="#abbccd">
+      <text x="50" y="143">Intel(R) Gigabit Network Connection</text>
+      <text x="50" y="193">IPv4</text>
+      <text x="50" y="221">Маска</text>
+      <text x="50" y="249">Шлюз</text>
+      <text x="50" y="277">Основной DNS</text>
+      <text x="50" y="305">MAC-адрес</text>
+      <text x="552" y="193">Режим IP</text>
+      <text x="552" y="221">Скорость</text>
+      <text x="552" y="249">IPv6</text>
+      <text x="552" y="277">Режим DNS</text>
+      <text x="552" y="305">Прокси сеанса</text>
+    </g>
+    <text x="230" y="193">192.0.2.24</text>
+    <text x="230" y="221">255.255.255.0</text>
+    <text x="230" y="249">192.0.2.1</text>
+    <text x="230" y="277">192.0.2.1</text>
+    <text x="230" y="305">02-00-00-00-00-01</text>
+    <text x="732" y="193">DHCP</text>
+    <text x="732" y="221">1 Гбит/с</text>
+    <text x="732" y="249">Включён</text>
+    <text x="732" y="277">Автоматически</text>
+    <text x="732" y="305">Автоопределение</text>
+    <rect x="50" y="388" width="476" height="28" fill="#65e4d7"/>
+    <text x="74" y="381">[1] Настроить IPv4</text>
+    <text x="50" y="409" fill="#0c121a">&gt; [2] Настроить DNS</text>
+    <text x="74" y="437">[3] Получать IP и DNS автоматически</text>
+    <text x="74" y="465">[4] Отключить адаптер</text>
+    <text x="74" y="493">[5] Отключить IPv6</text>
+    <text x="576" y="381">[6] Настроить прокси</text>
+    <text x="576" y="409">[7] Очистить кеш DNS (весь ПК)</text>
+    <text x="576" y="437">[8] Диагностика сети</text>
+    <text x="576" y="465">[9] Сброс сети</text>
+    <text x="576" y="493">[0] Узнать внешний IP</text>
+    <text x="50" y="552"><tspan fill="#65e4d7">[Enter]</tspan> Открыть</text>
+    <text x="264" y="552"><tspan fill="#65e4d7">[F4]</tspan> Выбор адаптера</text>
+    <text x="526" y="552"><tspan fill="#65e4d7">[F5]</tspan> Обновить</text>
+    <text x="714" y="552"><tspan fill="#65e4d7">[F7]</tspan> Редактор hosts</text>
+    <text x="50" y="580"><tspan fill="#65e4d7">[F6]</tspan> Сетевые подключения Windows</text>
+    <text x="1030" y="580" text-anchor="end"><tspan fill="#65e4d7">[Esc]</tspan> Назад</text>
+  </g>
+</svg>
