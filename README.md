@@ -11,15 +11,9 @@
   <sub><code>v1.4.1</code> &nbsp;·&nbsp; 355 КБ &nbsp;·&nbsp; Windows 10 x86 / x64 &nbsp;·&nbsp; .NET Framework 4.6+ &nbsp;·&nbsp; MIT</sub>
 </p>
 
-<br>
-
-<a href="https://github.com/extrymi/SisyaTools/releases/latest/download/SisyaTools.exe">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/download-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="docs/download.svg">
-    <img src="docs/download.svg" width="268" alt="Скачать SisyaTools.exe для Windows">
-  </picture>
-</a>
+<p>
+  <a href="https://github.com/extrymi/SisyaTools/releases/latest/download/SisyaTools.exe"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/download-dark.svg"><source media="(prefers-color-scheme: light)" srcset="docs/download.svg"><img src="docs/download.svg" width="256" alt="Скачать SisyaTools.exe для Windows"></picture></a>
+</p>
 
 <p>
   <a href="https://github.com/extrymi/SisyaTools/releases/latest">Что нового</a>
