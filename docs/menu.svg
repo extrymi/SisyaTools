@@ -1,29 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="528" viewBox="0 0 1080 528" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="544" viewBox="0 0 1080 544" role="img" aria-labelledby="title description">
   <title id="title">SisyaTools · Главное меню</title>
-  <desc id="description">Главное меню с одним заданием в очереди очистки. Выделен пункт «Пользователи». Ниже доступны файлы и папки, повтор очистки, старые профили, выход из домена и сеть.</desc>
+  <desc id="description">Окно консоли Windows с главным меню SisyaTools 1.4.1 и одним заданием в очереди очистки. Группа «Пользователи и файлы»: 1 Пользователи (выбран), 2 Файлы и папки, 3 Старые профили. Группа «Система и сеть»: 4 Выйти из домена в WORKGROUP, 5 Сеть, 6 Повторить очистку (1). Внизу подсказки клавиш.</desc>
   <defs>
-    <linearGradient id="frame" x2="1" y2="1">
-      <stop stop-color="#293440"/><stop offset="1" stop-color="#151e29"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f1722"/>
+      <stop offset="100%" stop-color="#0b1118"/>
     </linearGradient>
+    <clipPath id="win">
+      <rect x="0.5" y="0.5" width="1079" height="543" rx="14"/>
+    </clipPath>
   </defs>
-  <rect width="1080" height="528" rx="22" fill="url(#frame)"/>
-  <rect x="14" y="14" width="1052" height="500" rx="13" fill="#0c121a" stroke="#3a4855"/>
-  <g font-family="Consolas, 'Liberation Mono', 'Courier New', monospace" font-size="25" fill="#edf3fb">
-    <g fill="#65e4d7" font-weight="bold">
-      <text x="50" y="65" xml:space="preserve">SisyaTools 1.4.1  /  Главное меню</text>
-      <text x="50" y="133">Пользователи и файлы</text>
-      <text x="50" y="304">Система и сеть</text>
+  <g clip-path="url(#win)">
+    <rect width="1080" height="544" fill="url(#bg)"/>
+    <rect width="1080" height="40" fill="#121b26"/>
+    <line x1="0" y1="40" x2="1080" y2="40" stroke="#1f2d3d" stroke-width="1"/>
+    <text x="20" y="25" fill="#5eead4" font-family="'Cascadia Mono', 'JetBrains Mono', Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="14" font-weight="700">&gt;_</text>
+    <text x="48" y="25" fill="#8ea1b5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'DejaVu Sans', sans-serif" font-size="13.5" font-weight="500">Администратор: SisyaTools</text>
+    <g stroke="#5a6d82" stroke-width="1.35" stroke-linecap="round" fill="none">
+      <line x1="974" y1="20.5" x2="986" y2="20.5"/>
+      <rect x="1010" y="15" width="11" height="11" rx="1"/>
+      <path d="M1046 15l11 11M1057 15l-11 11"/>
     </g>
-    <path d="M50 87H1030M50 446H1030" stroke="#607181" stroke-width="1.5" stroke-dasharray="8 7"/>
-    <rect x="50" y="148" width="660" height="36" fill="#65e4d7"/>
-    <text x="50" y="174" fill="#0c121a">&gt; [1] Пользователи</text>
-    <text x="80" y="210">[2] Файлы и папки</text>
-    <text x="80" y="246">[3] Старые профили</text>
-    <text x="80" y="345">[4] Выйти из домена в WORKGROUP</text>
-    <text x="80" y="381">[5] Сеть</text>
-    <text x="80" y="417">[6] Повторить очистку (1)</text>
-    <text x="50" y="488"><tspan fill="#65e4d7">[Enter]</tspan> Открыть</text>
-    <text x="325" y="488"><tspan fill="#65e4d7">[F2]</tspan> Сменить администратора</text>
-    <text x="1030" y="488" text-anchor="end"><tspan fill="#65e4d7">[Esc]</tspan> Выход</text>
+    <g font-family="'Cascadia Mono', 'JetBrains Mono', Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="24" fill="#e8f0f8" xml:space="preserve">
+      <g fill="#5eead4" font-weight="700">
+        <text x="48" y="88">SisyaTools 1.4.1  /  Главное меню</text>
+        <text x="48" y="154">Пользователи и файлы</text>
+        <text x="48" y="324">Система и сеть</text>
+      </g>
+      <path d="M48 110H1032M48 464H1032" stroke="#314254" stroke-width="1.25" stroke-dasharray="6 6"/>
+      <rect x="40" y="170" width="660" height="36" rx="4" fill="#5eead4"/>
+      <text x="48" y="196" fill="#08161e" font-weight="700">&gt; [1] Пользователи</text>
+      <text x="77" y="232">[2] Файлы и папки</text>
+      <text x="77" y="268">[3] Старые профили</text>
+      <text x="77" y="362">[4] Выйти из домена в WORKGROUP</text>
+      <text x="77" y="398">[5] Сеть</text>
+      <text x="77" y="434">[6] Повторить очистку (1)</text>
+      <text x="48" y="505"><tspan fill="#5eead4">[Enter]</tspan> Открыть</text>
+      <text x="320" y="505"><tspan fill="#5eead4">[F2]</tspan> Сменить администратора</text>
+      <text x="1032" y="505" text-anchor="end"><tspan fill="#5eead4">[Esc]</tspan> Выход</text>
+    </g>
   </g>
+  <rect x="0.5" y="0.5" width="1079" height="543" rx="14" fill="none" stroke="#263445" stroke-width="1"/>
 </svg>

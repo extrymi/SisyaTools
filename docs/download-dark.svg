@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="268" height="46" viewBox="0 0 268 46" role="img" aria-labelledby="label">
+  <title id="label">Скачать SisyaTools.exe для Windows</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#67efe0"/>
+      <stop offset="100%" stop-color="#45d6c6"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.75" y="0.75" width="266.5" height="44.5" rx="10" fill="url(#bg)" stroke="#8af7ea" stroke-opacity="0.45" stroke-width="1.2"/>
+  <rect x="1.5" y="1.5" width="265" height="19" rx="8.5" fill="url(#sheen)"/>
+  <g transform="translate(31,14)" fill="none" stroke="#081b24" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 1v11"/>
+    <path d="M4.5 8 9 12.5 13.5 8"/>
+    <path d="M2 14.5v2a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-2"/>
+  </g>
+  <text x="61" y="28.5" fill="#081b24" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'DejaVu Sans', sans-serif" font-size="15.5" font-weight="600" letter-spacing="0.1">Скачать SisyaTools.exe</text>
+</svg>
