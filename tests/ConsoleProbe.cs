@@ -53,7 +53,7 @@ namespace SisyaTools
                         Console.WriteLine("OK packaged EXE logs an invalid path once without its clipboard text");
                     else if (status == 0 && sample != "preview")
                     {
-                        if (sample == "short") Console.WriteLine("OK SisyaTools.exe 1.4.1 entry point and menu");
+                        if (sample == "short") Console.WriteLine("OK SisyaTools.exe 1.4.2 entry point and menu");
                         Console.WriteLine("OK console " + sample + " input length=" + Sample(sample).Length);
                     }
                     else throw new Exception("Console test " + sample + " status " + status);
@@ -123,7 +123,7 @@ namespace SisyaTools
                     int count;
                     if (!ReadConsoleOutputCharacterW(GetStdHandle(-11), screen, screen.Length, 0, out count)) return 61;
                     string value = new String(screen, 0, count);
-                    if (value.Contains("SisyaTools 1.4.1 ") && value.Contains("[5] Сеть") && value.Contains("[Esc] Выход")) break;
+                    if (value.Contains("SisyaTools 1.4.2 ") && value.Contains("[5] Сеть") && value.Contains("[Esc] Выход")) break;
                     if (worker.HasExited || timer.ElapsedMilliseconds > 14000) return 62;
                     Thread.Sleep(40);
                 }
@@ -576,7 +576,7 @@ namespace SisyaTools
             }
             var keys = new Thread(() => {
                 string menu = Screen("Главное меню", 21);
-                if (!menu.Contains("SisyaTools 1.4.1 ")) Environment.Exit(39);
+                if (!menu.Contains("SisyaTools 1.4.2 ")) Environment.Exit(39);
                 Screen("[Esc] Выход", 45);
                 Type(ConsoleKey.F2, '\0');
                 Screen("Смена администратора", 22);
@@ -618,7 +618,7 @@ namespace SisyaTools
                 string exe = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "SisyaTools.exe");
                 var package = Assembly.LoadFrom(exe);
                 if (package.GetName().Version != new Version(1, 4, 1, 0) ||
-                    FileVersionInfo.GetVersionInfo(exe).FileVersion != "1.4.1.0") return 40;
+                    FileVersionInfo.GetVersionInfo(exe).FileVersion != "1.4.2.0") return 40;
                 exit = (int)package.EntryPoint.Invoke(null, new object[] { new[] { "--elevated" } });
             }
             else exit = Program.Main(new[] { "--elevated" });
@@ -629,7 +629,7 @@ namespace SisyaTools
             {
                 if (!after.StartsWith(prior, StringComparison.Ordinal)) return 42;
                 string delta = after.Substring(prior.Length);
-                return delta.Contains(" | v1.4.1 | ") && delta.Contains("Проверка пути") &&
+                return delta.Contains(" | v1.4.2 | ") && delta.Contains("Проверка пути") &&
                     !delta.Contains(privateText) && delta.Contains("Стек |") &&
                     delta.Split(new[] { "--- ОШИБКА |" }, StringSplitOptions.None).Length == 2 ? 0 : 43;
             }

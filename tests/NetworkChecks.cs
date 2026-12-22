@@ -17,7 +17,7 @@ namespace SisyaTools
         private static void NetworkChecks()
         {
             UiChecks();
-            Check(Program.DisplayVersion == "1.4.1" && Program.FormatVersion(new Version(1, 2, 1, 3)) == "1.2.1.3",
+            Check(Program.DisplayVersion == "1.4.2" && Program.FormatVersion(new Version(1, 2, 1, 3)) == "1.2.1.3",
                 "display version suppresses only zero revision");
             var cable = Cable("Wi-Fi");
             var other = Cable("Карта");

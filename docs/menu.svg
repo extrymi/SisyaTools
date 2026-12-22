@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="544" viewBox="0 0 1080 544" role="img" aria-labelledby="title description">
   <title id="title">SisyaTools · Главное меню</title>
-  <desc id="description">Окно консоли Windows с главным меню SisyaTools 1.4.1 и одним заданием в очереди очистки. Группа «Пользователи и файлы»: 1 Пользователи (выбран), 2 Файлы и папки, 3 Старые профили. Группа «Система и сеть»: 4 Выйти из домена в WORKGROUP, 5 Сеть, 6 Повторить очистку (1). Внизу подсказки клавиш.</desc>
+  <desc id="description">Окно консоли Windows с главным меню SisyaTools 1.4.2 и одним заданием в очереди очистки. Группа «Пользователи и файлы»: 1 Пользователи (выбран), 2 Файлы и папки, 3 Старые профили. Группа «Система и сеть»: 4 Выйти из домена в WORKGROUP, 5 Сеть, 6 Повторить очистку (1). Внизу подсказки клавиш.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="#0f1722"/>
@@ -23,7 +23,7 @@
     </g>
     <g font-family="'Cascadia Mono', 'JetBrains Mono', Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="24" fill="#e8f0f8" xml:space="preserve">
       <g fill="#5eead4" font-weight="700">
-        <text x="48" y="88">SisyaTools 1.4.1  /  Главное меню</text>
+        <text x="48" y="88">SisyaTools 1.4.2  /  Главное меню</text>
         <text x="48" y="154">Пользователи и файлы</text>
         <text x="48" y="324">Система и сеть</text>
       </g>

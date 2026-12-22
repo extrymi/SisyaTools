@@ -28,7 +28,8 @@ namespace SisyaTools
 
         private static void Failure(string stage, Target target, Exception error, params string[] notes)
         {
-            var lines = new List<string> { "[Ошибка] " + ErrorLog.Describe(error) };
+            string message = FailureMessage(stage, error);
+            var lines = new List<string> { "[Ошибка] " + message };
             if (target != null)
             {
                 if (!String.IsNullOrEmpty(target.Name)) lines.Add(target.Name);
@@ -40,6 +41,14 @@ namespace SisyaTools
             UiReport.Show(stage, lines.ToArray());
         }
 
+        internal static string FailureMessage(string stage, Exception error)
+        {
+            if (stage == "Право менять пароль" && error.HResult == unchecked((int)0x8007052A))
+                return "Windows отклонила изменение прав, чтобы сохранить доступ администратора (1322). " +
+                    "Проверьте, есть ли другой доступный локальный администратор.";
+            return ErrorLog.Describe(error);
+        }
+
         private static Target Detail(Account a, Snapshot state)
         {
             var profile = state.Profiles.FirstOrDefault(p => p.Sid == a.Sid && p.Path.Length > 0);
@@ -48,9 +57,10 @@ namespace SisyaTools
 
         private static string ProfileValue(Account a, Snapshot state)
         {
-            string path = Detail(a, state).Path;
-            if (path.Length != 0) return path;
-            return state.Profiles.Any(p => p.Sid == a.Sid) ? "Путь неизвестен" : "Не создан";
+            var profiles = state.Profiles.Where(p => p.Sid == a.Sid).Take(2).ToArray();
+            if (profiles.Length == 0) return "Не создан";
+            if (profiles.Length > 1 || profiles[0].Conflict) return "Конфликт (F3)";
+            return profiles[0].Path.Length == 0 ? "Путь неизвестен" : profiles[0].Path;
         }
 
         private static bool Confirm(string message, params string[] context)
@@ -225,17 +235,41 @@ namespace SisyaTools
             }, "Завершить указанные сеансы? Несохранённые данные могут быть потеряны.", false);
         }
 
+        private static IEnumerable<string> UserStatus(Account a, Snapshot state)
+        {
+            if (a.Disabled) yield return "Отключён";
+            if (a.Locked) yield return "Заблокирован";
+            if (a.Sid == state.Operator) yield return "Ваш сеанс";
+            else if (state.Sessions.ContainsValue(a.Sid)) yield return "В системе";
+            if (a.BuiltinAdmin) yield return "Встроенный";
+            if (a.Sid == state.RunAs) yield return "Админ запуска";
+            else if (a.Admin) yield return "Администратор";
+        }
+
+        private static string UserColumns(int width, int loginWidth, string login, string name, string path, string status)
+        {
+            // Four cells for the mark, three gaps and room for one complete status.
+            int space = width - loginWidth - 4 - 6 - 13;
+            int full = Math.Max(10, Math.Min(32, space * 2 / 5));
+            int profile = Math.Min(44, space - full);
+            return UiText.Fit(login, loginWidth).PadRight(loginWidth) + "  " +
+                UiText.Fit(name, full).PadRight(full) + "  " +
+                UiText.Fit(path, profile).PadRight(profile) + "  " + status;
+        }
+
         internal static UiList UserList(List<Account> users, Snapshot state, ISet<string> marked, int pos,
             string summary, string warning)
         {
-            int nameWidth = users.Count == 0 ? 0 : Math.Min(22, users.Max(a => a.Name.Length));
-            var list = new UiList("Пользователи", users.Count, pos, i => {
+            int nameWidth = users.Count == 0 ? 0 : Math.Max(5, Math.Min(20, users.Max(a => a.Name.Length)));
+            const int columnsAt = 66;
+            var list = new UiList("Пользователи", users.Count, pos, (i, width) => {
                 Account a = users[i];
-                return UiText.CheckBox(marked.Contains(a.Sid)) + a.Name.PadRight(nameWidth) +
-                    (a.BuiltinAdmin ? "  Встроенный" : a.Admin ? "  Админ" : "") +
-                    (a.Disabled ? "  Выключен" : "") + (a.Locked ? "  Заблокирован" : "") +
-                    (a.Sid == state.Operator ? "  Ваш сеанс" : "") + (a.Sid == state.RunAs ? "  Запуск" : "") +
-                    (state.LoggedIn(a.Sid).Length != 0 ? "  В системе" : "");
+                string mark = UiText.CheckBox(marked.Contains(a.Sid));
+                string status = UserStatus(a, state).FirstOrDefault() ?? "";
+                if (width < columnsAt) return mark + a.Name.PadRight(nameWidth) + "  " + status;
+                return mark + UserColumns(width, nameWidth, UiText.Visible(a.Name),
+                    String.IsNullOrEmpty(a.FullName) ? "-" : UiText.Visible(a.FullName),
+                    UiText.Visible(ProfileValue(a, state)), status);
             });
             list.Empty = "Нет локальных пользователей.";
             list.Context.Add("Отмечено на удаление " + marked.Count);
@@ -243,14 +277,19 @@ namespace SisyaTools
             {
                 var current = users[pos];
                 string reason = state.Blocked(current, marked);
-                list.Notes.Add(current.Name + "  /  Профиль  " + ProfileValue(current, state));
+                list.Heading = width => width < columnsAt ? "" :
+                    "    " + UserColumns(width, nameWidth, "Логин", "Полное имя", "Папка профиля", "Состояние");
+                string status = String.Join(", ", UserStatus(current, state));
+                list.Notes.Add("Логин        " + current.Name + (status.Length == 0 ? "" : "  /  " + status));
+                list.Notes.Add("Полное имя   " + (String.IsNullOrEmpty(current.FullName) ? "Не указано" : current.FullName));
+                list.Notes.Add("Профиль      " + ProfileValue(current, state));
                 if (reason != null && warning == null) list.Notes.Add("[!] Удаление недоступно. " + reason);
                 if (!current.Service) list.Hints.Add(UiLine.Hint("Enter", "Карточка (F4)"));
                 if (marked.Contains(current.Sid)) list.Hints.Add(UiLine.Hint("Пробел", "Снять отметку"));
-                else if (reason == null) list.Hints.Add(UiLine.Hint("Пробел", "Отметить"));
-                if (marked.Count > 0) list.Hints.Add(UiLine.Hint("F8", "Проверить удаление"));
+                else if (reason == null) list.Hints.Add(UiLine.Hint("Пробел", "Отметить на удаление"));
+                if (marked.Count > 0) list.Hints.Add(UiLine.Hint("F8", "Предпросмотр удаления"));
                 list.Hints.Add(UiLine.Hint("F3", "Сведения"));
-                if (SessionBlock(current, state) == null) list.Hints.Add(UiLine.Hint("F6", "Выход из сеанса"));
+                if (SessionBlock(current, state) == null) list.Hints.Add(UiLine.Hint("F6", "Завершить сеансы"));
             }
             list.Hints.Add(UiLine.Hint("Ins", "Создать"));
             list.Hints.Add(UiLine.Hint("F5", "Обновить"));
@@ -331,7 +370,13 @@ namespace SisyaTools
                     }
                     if (key == ConsoleKey.F8)
                     {
-                        if (marked.Count == 0) { warning = "Отметьте пользователей пробелом."; continue; }
+                        if (marked.Count == 0)
+                        {
+                            string reason = state.Blocked(current, marked);
+                            warning = "Отметьте пользователей пробелом для предпросмотра удаления." +
+                                (reason == null ? "" : " Эта запись защищена. " + reason);
+                            continue;
+                        }
                         if (DeleteMarked(users, marked))
                         {
                             marked.Clear();
@@ -403,6 +448,20 @@ namespace SisyaTools
             return RunPlans(plans, skipped);
         }
 
+        private static string OldProfileBlock(Profile selected, Snapshot state)
+        {
+            // A single row may cover several registrations pointing at the same directory.
+            if (selected.Path.Length == 0) return "Путь профиля неизвестен.";
+            var live = state.Users.FirstOrDefault(u => state.Profiles.Any(x =>
+                x.Sid == u.Sid && Paths.Same(x.Path, selected.Path)));
+            if (live != null) return "У папки есть владелец " + live.Name + ".";
+            bool busy = state.Profiles.Concat(new[] { selected }).Any(p =>
+                (p.Sid == selected.Sid || (selected.Path.Length > 0 && Paths.Same(p.Path, selected.Path))) &&
+                (p.Loaded || state.Hives.Contains(p.Sid) || state.Sessions.ContainsValue(p.Sid) ||
+                    p.Sid == state.Operator || p.Sid == state.RunAs));
+            return busy ? "Windows использует профиль. Дождитесь выгрузки и нажмите F5." : null;
+        }
+
         internal static UiList OldView(List<Profile> items, int pos, Snapshot state)
         {
             var view = new UiList("Старые профили", items.Count, pos,
@@ -410,10 +469,10 @@ namespace SisyaTools
             view.Context.Add("Профили без локальной учётки");
             var p = items[pos];
             view.Notes.Add(p.Sid);
-            var live = state.Users.FirstOrDefault(u => state.Profiles.Any(x => p.Path != "" &&
-                x.Sid == u.Sid && Paths.Same(x.Path, p.Path)));
-            if (live != null) view.Notes.Add("[!] Удаление недоступно. У папки есть владелец " + live.Name + ".");
-            view.Hints.Add(UiLine.Hint("Enter", "Проверить"));
+            string reason = OldProfileBlock(p, state);
+            if (reason != null) view.Notes.Add("[!] Удаление недоступно. " + reason);
+            else view.Hints.Add(UiLine.Hint("Enter", "Предпросмотр удаления"));
+            view.Hints.Add(UiLine.Hint("F5", "Обновить"));
             view.Hints.Add(UiLine.Hint("F3", "Путь и SID"));
             return view;
         }
@@ -442,8 +501,22 @@ namespace SisyaTools
                     continue;
                 }
                 if (key == ConsoleKey.Escape) return;
+                if (key == ConsoleKey.F5)
+                {
+                    UiConsole.Wait("Старые профили", "Обновление списка...");
+                    state = host.Read();
+                    items = OldProfiles.Candidates(state);
+                    if (items.Count == 0)
+                    {
+                        UiReport.Show("Старые профили", "Старых профилей больше нет.");
+                        return;
+                    }
+                    pos = Math.Max(0, items.FindIndex(x => x.Sid == p.Sid && Paths.Same(x.Path, p.Path)));
+                    continue;
+                }
                 if (key == ConsoleKey.Enter)
                 {
+                    if (OldProfileBlock(p, state) != null) continue;
                     Plan plan;
                     try
                     {
@@ -519,7 +592,7 @@ namespace SisyaTools
             string prompt = plans.Any(p => p.HasAccount)
                 ? "Удалить учётки и профили без корзины? Выбрано " + plans.Count
                 : "Удалить остатки профиля без корзины?";
-            if (!Review("Проверка удаления", lines, prompt, plans.Any(p => p.Sessions.Length > 0))) return false;
+            if (!Review("Перед удалением", lines, prompt, plans.Any(p => p.Sessions.Length > 0))) return false;
             ErrorLog.Note("F9 | целей=" + plans.Count + " пропусков=" + skipped.Count);
             var batch = new HashSet<string>(plans.Select(p => p.Target.Sid));
             var failures = new List<string>();
@@ -552,32 +625,47 @@ namespace SisyaTools
             return true;
         }
 
+        private static Win32Exception NativeCause(Exception error)
+        {
+            for (Exception cause = error; cause != null; cause = cause.InnerException)
+                if (cause is Win32Exception) return (Win32Exception)cause;
+            return null;
+        }
+
         internal static string BatchFailure(Target t, Exception error)
         {
             string stage = t.Stage.Length == 0 ? "Проверка" : t.Stage;
             string reason = error.Message.Split('\r', '\n')[0];
             if (reason.Length > 90) reason = UiText.Fit(reason, 90);
-            var native = error as Win32Exception;
+            var native = NativeCause(error);
             if (native != null) stage += " [Windows " + native.NativeErrorCode + "]";
             return t.Name + (t.AccountGone && !t.Orphan ? " (учётки уже нет)" : "") + " - " + stage + ". " + reason;
+        }
+
+        internal static IEnumerable<string> CleanupAdvice(Target t, Exception ex)
+        {
+            var native = NativeCause(ex);
+            int code = native == null ? 0 : native.NativeErrorCode;
+            if (code == 5 || ex is UnauthorizedAccessException)
+                yield return "[!] Windows отказала в доступе. Проверьте права на оставшиеся файлы и папки.";
+            if (code == 32 || code == 33 || code == 145 || code == 170 || ex is FileTree.BusyItems)
+                yield return "Закройте программы, занявшие файлы. Если не помогло, перезагрузите ПК и повторите.";
+            if (t.Saved && t.Stamp.Length > 0 && t.Inventory.Length == 0 && (t.AccountGone || t.Orphan || t.IsFileJob))
+                yield return "[!] Состав файлов не подтверждён. Если данные остались, повтор заблокирован. " +
+                    "Проверьте их и заново выберите путь в разделе 2 или старый профиль в разделе 3.";
         }
 
         private List<string> Incomplete(Target t, Exception ex)
         {
             var lines = new List<string> { "[Ошибка] Не завершено. " + ErrorLog.Describe(ex) };
-            if (t.AccountGone && !t.Orphan) lines.Add("Подтверждено, что учётки уже нет.");
+            if (t.AccountGone && !t.Orphan) lines.Insert(0, "[!] Учётная запись уже удалена. Очистка не завершена.");
             cleanup.Diagnose(t);
             string log = ErrorLog.Write(t.Stage, t, ex);
             if (t.Path.Length > 0) lines.Add(t.Path);
             if (t.Stage.Length != 0) lines.Add("Этап - " + t.Stage);
             lines.Add(t.Saved ? "Задание сохранено на этом ПК. Откройте раздел Повторить очистку." :
                 "Новое задание повтора не сохранено.");
-            var native = ex as Win32Exception;
-            if (native != null && native.NativeErrorCode == 5)
-                lines.Add("Доступ запрещён. Проверьте права на указанный объект.");
-            else if ((native != null && (native.NativeErrorCode == 32 || native.NativeErrorCode == 33 ||
-                native.NativeErrorCode == 145 || native.NativeErrorCode == 170)) || ex is FileTree.BusyItems)
-                lines.Add("Закройте программы, занявшие файлы. Если не помогло, перезагрузите ПК и повторите.");
+            lines.AddRange(CleanupAdvice(t, ex));
             lines.Add(log);
             return lines;
         }

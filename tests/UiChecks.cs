@@ -251,22 +251,54 @@ namespace SisyaTools
             var f = new Fake();
             f.State.Sessions[2] = f.Student.Sid;
             f.State.Users.Add(f.Second);
+            f.Student.FullName = "Иван Петров";
+            f.Second.FullName = "Елена Сова";
+            f.State.Profiles.Add(new Profile { Sid = f.Second.Sid, Path = @"D:\Users\Другая" });
             foreach (int width in new[] { 40, 80, 120 })
             {
                 var page = Menu.UserList(f.State.Users, f.State, f.Marked, 3, null, null).Layout(width, 25);
                 string text = PageText(page);
                 Check(!page.TooSmall && text.Contains("> [ ] " + f.Second.Name) && text.Contains("  [X] " + f.Student.Name)
-                    && text.Contains("[Пробел] Отметить") && text.Contains("[F8] Проверить удаление") &&
+                    && text.Contains("[Пробел] Отметить на удаление") && text.Contains("[F8] Предпросмотр удаления") &&
                     text.Contains("[Ins] Создать") && !text.Contains("[F6]") && text.EndsWith("[Esc] Назад"),
                     "marks distinct from focus " + width);
                 text = PageText(Menu.UserList(f.State.Users, f.State, f.Marked, 1, null, null).Layout(width, 25));
-                Check(text.Contains("[F6] Выход из сеанса") && text.Contains("[Пробел] Снять отметку") &&
+                Check(text.Contains("[F6] Завершить сеансы") && text.Contains("[Пробел] Снять отметку") &&
                     text.Contains("Отмечено на удаление 1"), "session commands " + width);
+                Check(text.Contains("Полное имя   Иван Петров") && text.Contains("Профиль      " + PathA) &&
+                    !text.Contains("[F9]"), "selected details in user list " + width);
+                if (width >= 80)
+                    Check(page.Rows.Any(r => r.ToString().Contains("Иван Петров") && r.ToString().Contains(PathA)) &&
+                        page.Rows.Any(r => r.ToString().Contains("Елена Сова") && r.ToString().Contains(@"D:\Users\Другая")),
+                        "every row shows the SID-bound profile " + width);
                 text = PageText(Menu.UserList(f.State.Users, f.State, f.Marked, 0, null, null).Layout(width, 25));
                 Check(!text.Contains("[F6]") && !text.Contains("[Пробел]") && text.Contains("Удаление недоступно"),
                     "operator protection " + width);
             }
             Check(f.Calls.Count == 0 && f.Marked.SetEquals(new[] { f.Student.Sid }), "layout has no side effects");
+            f.Marked.Clear();
+            f.Student.FullName = "Ёж\n" + new string('я', 220);
+            var builtIn = new Account { Name = "Администратор", Sid = Prefix + "500", LocalOnly = true,
+                Flags = Account.DisabledFlag, Admin = true };
+            f.State.Users.Add(builtIn);
+            var disabled = Menu.UserList(f.State.Users, f.State, f.Marked, 4, null, null).Layout(80, 25);
+            Check(disabled.Rows.Any(r => r.ToString().Contains("> [ ] Администратор") &&
+                r.ToString().TrimEnd().EndsWith("Отключён")) && PageText(disabled).Contains("Отключён, Встроенный"),
+                "complete short status in table and all details below");
+            f.P.Conflict = true;
+            Check(PageText(Menu.UserList(f.State.Users, f.State, f.Marked, 1, null, null).Layout(80, 25))
+                .Contains("Профиль      Конфликт (F3)"), "ambiguous profile path is not guessed");
+            f.P.Conflict = false;
+            f.P.Path += new string('ю', 260);
+            var view = Menu.UserList(f.State.Users, f.State, f.Marked, 1, null, null);
+            foreach (int width in new[] { 80, 40, 120 })
+            {
+                var resized = view.Layout(width, 25);
+                string text = PageText(resized);
+                Check(!resized.TooSmall && text.Contains("Ёж[U+000A]") && text.Contains("...") &&
+                    !text.Contains("[F8]") && text.Contains("[F3]") && resized.Rows.All(r => r.Length <= resized.Width),
+                    "long details stay on one row, F3 remains available " + width);
+            }
         }
 
         private static void UiDetailsChecks()
@@ -354,6 +386,13 @@ namespace SisyaTools
 
         private static void UiPasswordChecks()
         {
+            Check(CardInput.KeyboardLabel(1049, false) == "RU   Caps Lock выкл" &&
+                CardInput.KeyboardLabel(1033, true) == "EN   CAPS LOCK ВКЛ",
+                "password language and Caps Lock follow current Windows readings");
+            Check(CardInput.KeyboardLabel(0, false).StartsWith("Язык см. в Windows") &&
+                CardInput.KeyboardLabel(0, true).EndsWith("CAPS LOCK ВКЛ") &&
+                CardInput.KeyboardLabel(0xffff, false).StartsWith("Язык см. в Windows"),
+                "unavailable input language does not claim a layout");
             foreach (int width in new[] { 40, 80, 120 })
             {
                 string first = PageText(CardInput.SecretPage(width, 25, false, "RU   CAPS LOCK ВКЛ", true, false));
@@ -378,6 +417,25 @@ namespace SisyaTools
 
         private static void UiSaveFailureChecks()
         {
+            var admin = new EditorHost { Backup = false };
+            admin.Groups.Add("Admins");
+            using (var d = admin.Open())
+            {
+                d.NoChange = true;
+                d.SetPassword(new System.Security.SecureString());
+                Plan previous;
+                Reject<AccountFieldError>(() => AccountWriter.Prepare(admin, d, out previous),
+                    "last administrator permission denied before preview");
+                admin.Backup = true;
+                var prepared = AccountWriter.Prepare(admin, d, out previous);
+                admin.Backup = false;
+                Reject<AccountFieldError>(prepared.Save, "administrator lost after preview before password reset");
+                Check(admin.Calls.Count == 0 && d.Changes().Any(l => l.Contains("Пароль изменится до изменения прав")),
+                    "no partial password reset when administrator backup is missing");
+                d.NoChange = false;
+                new AccountWriter(admin, d).Save();
+                Check(admin.Calls.SequenceEqual(new[] { "reset" }), "ordinary administrator reset still available");
+            }
             var host = new EditorHost();
             using (var d = host.Open())
             {
@@ -389,6 +447,14 @@ namespace SisyaTools
                 Check(result.Any(x => x.Contains("Выполнено - Имя")) && result.Any(x => x.Contains("Права")) &&
                     result.Any(x => x.Contains("Users")) && marked.SetEquals(new[] { "Other" }) && host.Calls.Count == 0,
                     "show completed operations and remove only the target mark without replay");
+                writer.Stage = "Право менять пароль";
+                writer.Completed.Add("Сброс пароля");
+                result = new Menu(false, host).SaveFailure(writer, t, marked);
+                var denied = new System.Runtime.InteropServices.COMException("denied", unchecked((int)0x8007052A));
+                Check(result[0].Contains("Пароль уже изменён") && result.Any(x => x.Contains("может сам менять")) &&
+                    Menu.FailureMessage(writer.Stage, denied).Contains("1322") &&
+                    Menu.FailureMessage("Другой этап", denied) == "denied" && host.Calls.Count == 0,
+                    "Windows 1322 after password reset reports actual permission without replay");
             }
         }
 
@@ -459,6 +525,18 @@ namespace SisyaTools
 
         private static void UiRetryChecks()
         {
+            var remaining = new Target { Name = "Тест", Sid = Prefix + "1234", AccountGone = true, Saved = true,
+                Path = PathA, Stamp = FolderId, Stage = "Очистка оставшихся файлов" };
+            var denied = new System.IO.IOException("Обход", new System.ComponentModel.Win32Exception(5, "Доступ"));
+            var advice = Menu.CleanupAdvice(remaining, denied).ToList();
+            Check(Menu.BatchFailure(remaining, denied).Contains("[Windows 5]") &&
+                advice.Any(l => l.Contains("отказала в доступе")) && advice.Any(l => l.Contains("Состав файлов")),
+                "nested access denial with incomplete inventory and deleted account");
+            remaining.Inventory = "verified";
+            Check(Menu.CleanupAdvice(remaining, denied).Count() == 1 &&
+                Menu.CleanupAdvice(remaining, new FileTree.BusyItems("busy", denied)).Count() == 2 &&
+                !Menu.CleanupAdvice(remaining, new System.IO.IOException("other")).Any(),
+                "distinguish unavailable inventory, access denied and mixed busy files");
             var jobs = new System.Collections.Generic.List<Target> {
                 new Target { Invalid = true, Reason = "Ошибка", Key = "test-1" },
                 new Target { Name = "Учётка", Sid = Prefix + "1003", Path = @"C:\Users\Ученик" + new string('ё', 150),
@@ -484,10 +562,23 @@ namespace SisyaTools
             {
                 string shared = PageText(Menu.OldView(items, 0, f.State).Layout(width, 25));
                 string missing = PageText(Menu.OldView(items, 1, f.State).Layout(width, 25));
-                Check(shared.Contains("Удаление недоступно") && shared.Contains(items[0].Sid) &&
+                Check(!shared.Contains("[Enter]") && !missing.Contains("[Enter]") &&
+                    shared.Contains("Удаление недоступно") && shared.Contains(items[0].Sid) &&
                     missing.Contains("Путь неизвестен") && missing.Contains(items[1].Sid) && missing.Contains("[F3] Путь и SID"),
                     "shared profile and missing path " + width);
             }
+            items[0].Path = @"C:\Users\Остаток";
+            f.State.Hives.Add(items[0].Sid);
+            string busy = PageText(Menu.OldView(items, 0, f.State).Layout(80, 25));
+            Check(busy.Contains("Windows использует профиль") && busy.Contains("[F5]") && !busy.Contains("[Enter]"),
+                "no session but hive loaded blocks old profile preview");
+            f.State.Hives.Clear();
+            f.State.Profiles.Add(new Profile { Sid = Prefix + "1236", Path = items[0].Path, Loaded = true });
+            Check(!PageText(Menu.OldView(items, 0, f.State).Layout(40, 25)).Contains("[Enter]"),
+                "other registration on same path is loaded");
+            f.State.Profiles.Last().Loaded = false;
+            Check(PageText(Menu.OldView(items, 0, f.State).Layout(80, 25)).Contains("[Enter] Предпросмотр удаления")
+                && f.Calls.Count == 0, "old profile preview after refresh has no side effects");
         }
 
         private static void UiWorkgroupChecks()

@@ -9,8 +9,8 @@ using System.Threading;
 
 [assembly: AssemblyTitle("SisyaTools")]
 [assembly: AssemblyProduct("SisyaTools")]
-[assembly: AssemblyVersion("1.4.1.0")]
-[assembly: AssemblyFileVersion("1.4.1.0")]
+[assembly: AssemblyVersion("1.4.2.0")]
+[assembly: AssemblyFileVersion("1.4.2.0")]
 
 namespace SisyaTools
 {
@@ -92,7 +92,12 @@ namespace SisyaTools
                 bool created;
                 using (var single = new Mutex(true, @"Global\SisyaTools-Win10-Cleanup-v1", out created))
                 {
-                    if (!created) throw new InvalidOperationException("На этом ПК уже запущена SisyaTools.");
+                    if (!created)
+                    {
+                        UiReport.Show("Запуск", "[!] SisyaTools уже запущена на этом ПК.",
+                            "Перейдите в открытое окно через Alt+Tab или проверьте другие сеансы Windows.");
+                        return 1;
+                    }
                     try { return new Menu(args.Length != 0).Run(); }
                     finally { single.ReleaseMutex(); }
                 }

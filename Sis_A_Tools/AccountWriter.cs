@@ -141,7 +141,8 @@ namespace SisyaTools
         private void Setting(string stage, uint flag, bool enabled)
         {
             Start(stage);
-            bool losesAccess = (enabled && (flag == Account.DisabledFlag || flag == Account.ExpiredFlag)) ||
+            bool losesAccess = (enabled && (flag == Account.DisabledFlag || flag == Account.ExpiredFlag ||
+                flag == Account.NoChangeFlag)) ||
                 (!enabled && flag == Account.PermanentFlag && groups.Contains(draft.Catalog.Admins) && !host.CanExpire(current));
             CheckAccess(losesAccess);
             ErrorLog.Step("Запись параметра - " + stage);
@@ -220,7 +221,8 @@ namespace SisyaTools
             if (!draft.Creating && draft.Password != null)
             {
                 Start("Сброс пароля");
-                CheckAccess(!draft.Groups.Contains(draft.Catalog.Admins) || draft.MustChange);
+                CheckAccess(!draft.Groups.Contains(draft.Catalog.Admins) || draft.MustChange ||
+                    (draft.NoChange && !current.NoChange));
                 host.ResetPassword(current, draft.Password);
                 Done();
                 Reload(current.Flags, mayClear: Account.ExpiredFlag | Account.LockedFlag);

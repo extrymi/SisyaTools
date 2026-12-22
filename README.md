@@ -8,7 +8,7 @@
 </p>
 
 <p>
-  <sub><code>v1.4.1</code> &nbsp;·&nbsp; 355 КБ &nbsp;·&nbsp; Windows 10 x86 / x64 &nbsp;·&nbsp; .NET Framework 4.6+ &nbsp;·&nbsp; MIT</sub>
+  <sub>Выпуск <code>v1.4.1</code> &nbsp;·&nbsp; 355 КБ &nbsp;·&nbsp; Windows 10 x86 / x64 &nbsp;·&nbsp; .NET Framework 4.6+ &nbsp;·&nbsp; MIT</sub>
 </p>
 
 <p>
@@ -24,7 +24,7 @@
 
 <br>
 
-<img src="docs/menu.svg" width="900" alt="Главное меню SisyaTools 1.4.1 с шестью пунктами, включая «Повторить очистку»">
+<img src="docs/menu.svg" width="900" alt="Главное меню SisyaTools 1.4.2 с шестью пунктами, включая «Повторить очистку»">
 
 <p><sub>Пункт 6 «Повторить очистку» появляется автоматически, только когда на компьютере есть незавершённые задания.</sub></p>
 
@@ -38,7 +38,7 @@
   <tr>
     <td width="50%" valign="top">
       <strong><a href="docs/guide.md#карточка-и-создание">Пользователи и сеансы</a></strong><br>
-      Создание и переименование локальных учёток, сброс паролей, группы по SID, завершение сеансов и пакетное удаление.
+      Имена и папки профилей в списке, карточки пользователей, пароли, группы, завершение сеансов и удаление с предпросмотром.
     </td>
     <td width="50%" valign="top">
       <strong><a href="docs/guide.md#файлы-и-папки">Файлы и старые профили</a></strong><br>

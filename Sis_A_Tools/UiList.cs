@@ -7,7 +7,8 @@ namespace SisyaTools
     {
         private readonly string title;
         private readonly int count, index;
-        private readonly Func<int, string> label;
+        private readonly Func<int, int, string> label;
+        internal Func<int, string> Heading;
         internal readonly List<UiLine> Hints = new List<UiLine>();
         internal readonly List<string> Context = new List<string>();
         internal readonly List<string> Notes = new List<string>();
@@ -15,6 +16,9 @@ namespace SisyaTools
         internal int PageSize { get; private set; }
 
         internal UiList(string title, int count, int index, Func<int, string> label)
+            : this(title, count, index, (i, width) => label(i)) { }
+
+        internal UiList(string title, int count, int index, Func<int, int, string> label)
         {
             this.title = title;
             this.count = count;
@@ -30,7 +34,9 @@ namespace SisyaTools
             if (height >= 20) page.Rows.Add(new UiLine());
             foreach (string text in Context)
                 page.Rows.Add(new UiLine(UiText.Fit(UiText.Visible(text), page.Width), Ink.Accent));
-            if (Context.Count > 0) page.Rows.Add(new UiLine());
+            string heading = Heading == null ? "" : Heading(page.Width - 2);
+            if (heading.Length > 0) page.Rows.Add(new UiLine("  " + heading, Ink.Label));
+            else if (Context.Count > 0) page.Rows.Add(new UiLine());
             var footer = page.Footer(Hints);
             var notes = new List<UiLine>();
             if (Notes.Count != 0) notes.Add(new UiLine());
@@ -62,7 +68,7 @@ namespace SisyaTools
                 int start = index / PageSize * PageSize;
                 for (int i = start; i < Math.Min(count, start + PageSize); ++i)
                 {
-                    string value = UiText.Fit(UiText.Visible(label(i)), page.Width - 2);
+                    string value = UiText.Fit(UiText.Visible(label(i, page.Width - 2)), page.Width - 2);
                     page.Rows.Add(i == index ? new UiLine(("> " + value).PadRight(page.Width), Ink.Selected)
                         : new UiLine("  " + value));
                 }

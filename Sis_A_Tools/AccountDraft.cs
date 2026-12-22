@@ -5,7 +5,7 @@ using System.Security;
 
 namespace SisyaTools
 {
-    internal enum AccountField { Other, Login, FullName, Groups, Password, MustChange }
+    internal enum AccountField { Other, Login, FullName, Groups, Password, MustChange, NoChange }
 
     internal sealed class AccountFieldError : InvalidOperationException
     {
@@ -78,9 +78,15 @@ namespace SisyaTools
 
         internal static void ValidateName(string name)
         {
-            if (String.IsNullOrWhiteSpace(name) || name.Length > 20 || name.Trim() != name ||
-                !Paths.ValidPart(name) || name.IndexOfAny("[]:;|=,+*?<>\"/\\".ToCharArray()) >= 0)
-                throw new AccountFieldError(AccountField.Login, "Укажите допустимый логин Windows до 20 символов без пробелов по краям.");
+            if (String.IsNullOrWhiteSpace(name)) throw new AccountFieldError(AccountField.Login, "Введите логин.");
+            if (name.Length > 20) throw new AccountFieldError(AccountField.Login, "Сократите логин до 20 символов.");
+            if (name.Trim() != name || name.EndsWith("."))
+                throw new AccountFieldError(AccountField.Login, "Уберите пробелы по краям и точку в конце логина.");
+            const string forbidden = "[]:;|=,+*?<>\"/\\";
+            if (name.IndexOfAny(forbidden.ToCharArray()) >= 0)
+                throw new AccountFieldError(AccountField.Login, "В логине нельзя использовать " + forbidden);
+            if (!Paths.ValidPart(name))
+                throw new AccountFieldError(AccountField.Login, "Логин зарезервирован Windows или содержит недопустимые символы.");
         }
 
         internal static void RequireBackup(Snapshot state, string sid)
@@ -99,7 +105,8 @@ namespace SisyaTools
                 throw new AccountFieldError(AccountField.FullName, "Проверьте полное имя. Допустимо до 256 символов.");
             if (state.Users.Any(a => Paths.Same(a.Name, Name) && (Creating || a.Sid != Original.Sid)) ||
                 Catalog.Names.Contains(Name)) throw new AccountFieldError(AccountField.Login, "Имя уже занято пользователем или группой.");
-            if (Groups.Count == 0) throw new AccountFieldError(AccountField.Groups, "Выберите хотя бы одну группу.");
+            if (Groups.Count == 0) throw new AccountFieldError(AccountField.Groups,
+                "Выберите хотя бы одну группу. Для обычной учётной записи отметьте группу Пользователи.");
             if (!Groups.IsSubsetOf(Catalog.Names))
                 throw new AccountFieldError(AccountField.Groups, "Неизвестная локальная группа. Откройте карточку заново.");
             if (MustChange && (Permanent || NoChange) && (Creating || Password != null ||
@@ -129,6 +136,10 @@ namespace SisyaTools
                 NoChange != a0.NoChange || Permanent != a0.Permanent || Unlock || (a0.Disabled && !Disabled) ||
                 (MustChange != a0.Expired && (Password == null || MustChange))))
                 throw new InvalidOperationException("Для встроенного администратора доступны только сброс пароля и отключение.");
+            // Validate before the first write, especially before a simultaneous password reset.
+            if (live.Admin && NoChange && !live.NoChange && !state.Users.Any(a => a.Sid != live.Sid && a.AvailableAdmin))
+                throw new AccountFieldError(AccountField.NoChange,
+                    "Нет другого доступного локального администратора. Снимите отметку Запретить смену пароля.");
             if (live.Admin && (losesAdmin || (Disabled && !live.Disabled) || (MustChange && (!live.Expired || Password != null))))
                 RequireBackup(state, live.Sid);
             if (Unlock && !live.Locked) throw new InvalidOperationException("Учётка уже разблокирована.");
@@ -150,7 +161,7 @@ namespace SisyaTools
                 if (Creating || before != after) lines.Add(label + ": " + (Creating ? "" : Yes(before) + " -> ") + Yes(after));
             };
             flag("Отключена", !Creating && Original.Disabled, Disabled);
-            flag("Смена запрещена", !Creating && Original.NoChange, NoChange);
+            flag("Запретить смену пароля", !Creating && Original.NoChange, NoChange);
             flag("Бессрочный пароль", !Creating && Original.Permanent, Permanent);
             flag("Сменить при входе", !Creating && Original.Expired, MustChange);
             if (Unlock) lines.Add("Разблокировать учётку");
@@ -158,6 +169,8 @@ namespace SisyaTools
             {
                 lines.Add(Password.Length == 0 ? "Пароль будет пустым!" : "Установить новый пароль");
                 if (!Creating) lines.Add("При сбросе можно потерять доступ к файлам EFS и сохранённым данным входа.");
+                if (!Creating && NoChange != Original.NoChange)
+                    lines.Add("[!] Пароль изменится до изменения прав. Если Windows отклонит изменение прав, новый пароль останется в силе.");
             }
             return lines;
         }

@@ -98,7 +98,8 @@ namespace SisyaTools
                 () => d.SetPassword(d.Password != null && d.Password.Length == 0 ? null : new SecureString())));
             if (!d.Builtin)
             {
-                rows.Add(new Field(UiText.CheckBox(d.NoChange) + "Запретить смену пароля", () => d.NoChange = !d.NoChange));
+                rows.Add(new Field(UiText.CheckBox(d.NoChange) + "Запретить смену пароля",
+                    () => d.NoChange = !d.NoChange, AccountField.NoChange));
                 rows.Add(new Field(UiText.CheckBox(d.Permanent) + "Бессрочный пароль", () => d.Permanent = !d.Permanent));
                 rows.Add(new Field(UiText.CheckBox(d.MustChange) + "Сменить при следующем входе", () => d.MustChange = !d.MustChange, AccountField.MustChange));
                 if (!d.Creating && d.Original.Locked)
@@ -171,8 +172,12 @@ namespace SisyaTools
 
         internal List<string> SaveFailure(AccountWriter writer, Target t, ISet<string> marked)
         {
-            var result = new List<string> { "[!] Остановка на этапе " + writer.Stage + ". Автоповтора нет." };
-            if (writer.Completed.Count > 0) result.Add("Выполнено - " + String.Join(", ", writer.Completed));
+            var result = new List<string>();
+            if (writer.Completed.Contains("Сброс пароля"))
+                result.Add("[!] Пароль уже изменён. Программа не будет менять его повторно.");
+            result.Add("[!] Сохранение прервано на этапе " + writer.Stage + ".");
+            var completed = writer.Completed.Where(step => step != "Сброс пароля").ToArray();
+            if (completed.Length > 0) result.Add("Выполнено - " + String.Join(", ", completed));
             if (writer.Sid != null && marked.Remove(writer.Sid)) result.Add("Отметка удаления снята.");
             try
             {
@@ -182,6 +187,9 @@ namespace SisyaTools
                 if (live != null)
                 {
                     result.Add(live.Name + (live.Disabled ? " - отключена" : " - включена"));
+                    if (writer.Stage == "Право менять пароль")
+                        result.Add(live.NoChange ? "Пользователь не может сам менять пароль." :
+                            "Пользователь может сам менять пароль.");
                     string groups = String.Join(", ", host.GroupsOf(live));
                     result.Add("Группы - " + groups);
                     ErrorLog.Note("Группы после сбоя | " + groups);
@@ -269,8 +277,10 @@ namespace SisyaTools
                         {
                             int index = rows.FindIndex(row => row.Id == fieldError.Field);
                             if (index >= 0) pos = index;
+                            UiReport.Show("Карточка  /  Проверьте поле", "[!] " + fieldError.Message,
+                                "Изменения не применены. Вернитесь к редактированию.");
                         }
-                        Failure("Проверка карточки", account == null ? new Target { Name = d.Name } : Detail(account, state), e);
+                        else Failure("Проверка карточки", account == null ? new Target { Name = d.Name } : Detail(account, state), e);
                         continue;
                     }
                     UiConsole.Wait("Карточка  /  Сохранение", d.Name);

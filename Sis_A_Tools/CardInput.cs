@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Security;
+using System.Threading;
 using System.Collections.Generic;
 
 namespace SisyaTools
@@ -11,18 +12,60 @@ namespace SisyaTools
         [DllImport("user32.dll")]
         private static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")]
-        private static extern uint GetWindowThreadProcessId(IntPtr window, IntPtr process);
-        [DllImport("user32.dll")]
         private static extern IntPtr GetKeyboardLayout(uint thread);
+        [DllImport("kernel32.dll")]
+        private static extern IntPtr GetConsoleWindow();
 
-        private static string Keyboard()
+        internal static string KeyboardLabel(int language, bool caps)
         {
-            uint thread = GetWindowThreadProcessId(GetForegroundWindow(), IntPtr.Zero);
-            int id = thread == 0 ? 0 : (int)(GetKeyboardLayout(thread).ToInt64() & 0xffff);
-            string locale = "Раскладка неизвестна";
-            try { if (id > 0) locale = CultureInfo.GetCultureInfo(id).TwoLetterISOLanguageName.ToUpperInvariant(); }
-            catch (CultureNotFoundException) { locale = "Неизвестная раскладка"; }
-            return locale + (Console.CapsLock ? "   CAPS LOCK ВКЛ" : "   Caps Lock выкл");
+            string label = "Язык см. в Windows";
+            try
+            {
+                if (language > 0)
+                    label = CultureInfo.GetCultureInfo(language).TwoLetterISOLanguageName.ToUpperInvariant();
+            }
+            catch (CultureNotFoundException) { }
+            return label + (caps ? "   CAPS LOCK ВКЛ" : "   Caps Lock выкл");
+        }
+
+        // On Win10 the console HWND can report no HKL and the program thread
+        // keeps its startup layout. A fresh thread inherits the current input
+        // language. Sample only while this field has focus, never inspect text.
+        private sealed class KeyboardIndicator
+        {
+            private Thread pending;
+            private int sampled, language, started;
+            private bool active;
+
+            private void Sample()
+            {
+                sampled = (int)(GetKeyboardLayout(0).ToInt64() & 0xffff);
+            }
+
+            internal string Read()
+            {
+                IntPtr window = GetForegroundWindow();
+                if (window == IntPtr.Zero || window != GetConsoleWindow())
+                {
+                    active = false;
+                    language = 0;
+                    return KeyboardLabel(0, Console.CapsLock);
+                }
+                if (pending != null && pending.Join(0))
+                {
+                    if (active) language = sampled;
+                    pending = null;
+                }
+                int now = Environment.TickCount;
+                if (pending == null && (!active || unchecked(now - started) >= 350))
+                {
+                    started = now;
+                    active = true;
+                    pending = new Thread(Sample) { IsBackground = true };
+                    pending.Start();
+                }
+                return KeyboardLabel(language, Console.CapsLock);
+            }
         }
 
         internal static UiPage SecretPage(int width, int height, bool repeat, string keyboard, bool filled, bool invalid)
@@ -65,12 +108,13 @@ namespace SisyaTools
             try
             {
                 bool invalid = false;
+                var indicator = new KeyboardIndicator();
                 for (;;)
                 {
-                    string keyboard = Keyboard();
+                    string keyboard = indicator.Read();
                     var key = UiConsole.ReadInput((width, height) =>
                         SecretPage(width, height, repeat, keyboard, secret.Length != 0, invalid), true, () => {
-                            string next = Keyboard();
+                            string next = indicator.Read();
                             if (next == keyboard) return false;
                             keyboard = next;
                             return true;
